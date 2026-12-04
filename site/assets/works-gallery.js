@@ -35,8 +35,11 @@
     image.alt = item.title[lang] || item.title.en;
     image.width = item.width;
     image.height = item.height;
+    // Dynamic width/height attributes alone do not reserve a box reliably for
+    // lazy images after a restored scroll position. Keep the final ratio fixed.
     image.style.aspectRatio = `${item.width} / ${item.height}`;
     image.style.objectPosition = item.objectPosition || 'center';
+    // Correct stale metadata as soon as the actual media is available.
     image.onload = () => {
       if (image.naturalWidth && image.naturalHeight && activeMotion?.image !== image)
         image.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
@@ -57,8 +60,8 @@
     const aspect = Math.max(.55, Math.min(2.5, item.width / item.height));
     el.style.flexGrow = String(aspect);
     if (!item.motionPreview || item.motionEnabled === false) return;
-    el.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'mouse') return;
+    let touchTapConsumed = false;
+    function startMotion(pointerType) {
       stopMotion();
       const entry = {el, image, still: path(source)};
       activeMotion = entry;
@@ -70,6 +73,9 @@
         video.setAttribute('aria-hidden','true'); video.style.opacity = '0';
         const parent = image.closest('a, .gallery-media') || image.parentElement;
         parent.classList.add('gallery-media');
+        // Keep the motion layer inside the exact still-image box. Without a
+        // positioned, clipped parent, the video's intrinsic dimensions can
+        // briefly change the visual size when hover/click starts.
         parent.style.position = 'relative';
         parent.style.display = 'block';
         parent.style.overflow = 'hidden';
@@ -79,26 +85,58 @@
           objectFit: 'cover', pointerEvents: 'none', display: 'block'
         });
         video.addEventListener('loadedmetadata', () => {
+          const stillRatio = image.naturalWidth / image.naturalHeight || item.width / item.height;
           const movingRatio = video.videoWidth / video.videoHeight;
           if (!movingRatio) {
             if (activeMotion === entry) stopMotion(); return;
           }
           if (activeMotion === entry && el.isConnected && el.matches(':hover'))
             video.play().catch(() => { if (activeMotion === entry) stopMotion(); });
+          if (activeMotion === entry && pointerType !== 'mouse')
+            video.play().catch(() => { if (activeMotion === entry) stopMotion(); });
         });
         video.addEventListener('playing', () => {
-          if (activeMotion === entry && el.matches(':hover')) video.style.opacity = '1';
+          if (activeMotion === entry && (pointerType !== 'mouse' || el.matches(':hover'))) video.style.opacity = '1';
         });
         video.addEventListener('error', () => { if (activeMotion === entry) stopMotion(); });
-        parent.append(video); video.src = path(item.motionPreview); video.load(); return;
+        parent.append(video); video.src = path(item.motionPreview); video.load();
+        if (pointerType !== 'mouse') video.play().catch(() => { if (activeMotion === entry) stopMotion(); });
+        return;
       }
       entry.preload = new Image();
       entry.preload.onload = () => {
-        if (activeMotion === entry && el.isConnected && el.matches(':hover'))
+        const stillRatio = image.naturalWidth / image.naturalHeight || item.width / item.height;
+        const motionRatio = entry.preload.naturalWidth / entry.preload.naturalHeight;
+        if (!motionRatio || Math.abs(motionRatio / stillRatio - 1) > .025) {
+          if (activeMotion === entry) stopMotion();
+          return;
+        }
+        if (activeMotion === entry && el.isConnected && (pointerType !== 'mouse' || el.matches(':hover'))) {
           image.src = path(item.motionPreview);
+        }
       };
       entry.preload.onerror = () => { if (activeMotion === entry) stopMotion(); };
       entry.preload.src = path(item.motionPreview);
+    }
+    el.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      startMotion('mouse');
+    });
+    el.addEventListener('pointerup', event => {
+      if (event.pointerType === 'mouse') return;
+      if (activeMotion?.el === el) {
+        if (!item.projectLink) stopMotion();
+        return;
+      }
+      event.preventDefault();
+      touchTapConsumed = true;
+      startMotion(event.pointerType);
+    });
+    el.addEventListener('click', event => {
+      if (touchTapConsumed) {
+        event.preventDefault();
+        touchTapConsumed = false;
+      }
     });
     el.addEventListener('pointerleave', event => {
       if (event.pointerType !== 'mouse') return;
