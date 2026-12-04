@@ -7,7 +7,8 @@
     ? `${slug}-avenue`
     : slug;
   const files = all[project];
-  if (!files || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  if (!files) return;
+  const canHover = matchMedia('(hover:hover) and (pointer:fine)').matches;
   const prefix = location.pathname.includes('/zh/work/') || location.pathname.includes('/zh/case-studies/') ? '../../../' : '../../';
   let active = null;
   function stop() {
@@ -19,11 +20,10 @@
     const name = img.getAttribute('src')?.split('/').pop();
     if (!files[name]) return;
     const figure = img.closest('figure');
-    figure.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'mouse') return;
+    function startMotion(pointerType) {
       stop();
       const video = document.createElement('video');
-      const entry = {figure,video};active = entry;
+      const entry = {figure,video,pointerType}; active = entry;
       video.muted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
       video.defaultPlaybackRate = 1; video.playbackRate = 1;
       video.setAttribute('aria-hidden','true');
@@ -33,10 +33,22 @@
         const a=img.naturalWidth/img.naturalHeight,b=video.videoWidth/video.videoHeight;
         if (!a || !b) {if(active===entry)stop();return;}
         if (active===entry && figure.matches(':hover')) video.play().catch(() => {if(active===entry)stop()});
+        if (active===entry && pointerType !== 'mouse') video.play().catch(() => {if(active===entry)stop()});
       });
-      video.addEventListener('playing',()=>{if(active===entry && figure.matches(':hover'))video.style.opacity='1'});
+      video.addEventListener('playing',()=>{if(active===entry && (pointerType !== 'mouse' || figure.matches(':hover')))video.style.opacity='1'});
       video.addEventListener('error',()=>{if(active===entry)stop()});
       video.src=prefix+files[name];video.load();
+      if (pointerType !== 'mouse') video.play().catch(() => {if(active===entry)stop()});
+    }
+    figure.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse' || !canHover) return;
+      startMotion('mouse');
+    });
+    figure.addEventListener('pointerup', event => {
+      if (event.pointerType === 'mouse') return;
+      if (active?.figure === figure) { stop(); return; }
+      event.preventDefault();
+      startMotion(event.pointerType);
     });
     figure.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse' && active?.figure===figure)stop()});
   });
