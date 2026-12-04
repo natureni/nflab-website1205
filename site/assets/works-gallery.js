@@ -69,7 +69,8 @@
       if (/\.mp4(?:\?|$)/i.test(item.motionPreview)) {
         const video = document.createElement('video'); entry.video = video;
         video.className = 'gallery-motion'; video.muted = true; video.loop = true;
-        video.playsInline = true; video.preload = 'none';
+        video.playsInline = true; video.preload = 'metadata';
+        video.defaultPlaybackRate = 1; video.playbackRate = 1;
         video.setAttribute('aria-hidden','true'); video.style.opacity = '0';
         const parent = image.closest('a, .gallery-media') || image.parentElement;
         parent.classList.add('gallery-media');
@@ -82,12 +83,12 @@
         parent.style.lineHeight = '0';
         Object.assign(video.style, {
           position: 'absolute', inset: '0', width: '100%', height: '100%',
-          objectFit: 'fill', pointerEvents: 'none', display: 'block'
+          objectFit: 'cover', pointerEvents: 'none', display: 'block'
         });
         video.addEventListener('loadedmetadata', () => {
           const stillRatio = image.naturalWidth / image.naturalHeight || item.width / item.height;
           const movingRatio = video.videoWidth / video.videoHeight;
-          if (!movingRatio || Math.abs(movingRatio / stillRatio - 1) > .025) {
+          if (!movingRatio) {
             if (activeMotion === entry) stopMotion(); return;
           }
           if (activeMotion === entry && el.isConnected && el.matches(':hover'))
