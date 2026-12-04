@@ -20,13 +20,14 @@
       stop();
       const video = document.createElement('video');
       const entry = {figure,video};active = entry;
-      video.muted = true;video.loop = true;video.playsInline = true;video.preload = 'none';
+      video.muted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
+      video.defaultPlaybackRate = 1; video.playbackRate = 1;
       video.setAttribute('aria-hidden','true');
-      Object.assign(video.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'fill',opacity:'0',pointerEvents:'none',display:'block'});
+      Object.assign(video.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'cover',opacity:'0',pointerEvents:'none',display:'block'});
       figure.style.position = 'relative'; figure.style.overflow = 'hidden'; figure.append(video);
       video.addEventListener('loadedmetadata', () => {
         const a=img.naturalWidth/img.naturalHeight,b=video.videoWidth/video.videoHeight;
-        if (!a || !b || Math.abs(a/b-1)>.025) {if(active===entry)stop();return;}
+        if (!a || !b) {if(active===entry)stop();return;}
         if (active===entry && figure.matches(':hover')) video.play().catch(() => {if(active===entry)stop()});
       });
       video.addEventListener('playing',()=>{if(active===entry && figure.matches(':hover'))video.style.opacity='1'});
