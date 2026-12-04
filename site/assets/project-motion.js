@@ -1,7 +1,11 @@
 (() => {
   const all = window.NFLAB_PROJECT_MOTION || {};
   const parts = location.pathname.split('/').filter(Boolean);
-  const project = parts.includes('case-studies') ? `${parts.at(-2)}-avenue` : parts.at(-2);
+  const sectionIndex = parts.findIndex((part) => part === 'work' || part === 'case-studies');
+  const slug = sectionIndex >= 0 ? parts[sectionIndex + 1] : '';
+  const project = sectionIndex >= 0 && parts[sectionIndex] === 'case-studies'
+    ? `${slug}-avenue`
+    : slug;
   const files = all[project];
   if (!files || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
   const prefix = location.pathname.includes('/zh/work/') || location.pathname.includes('/zh/case-studies/') ? '../../../' : '../../';
