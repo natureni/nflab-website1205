@@ -35,11 +35,8 @@
     image.alt = item.title[lang] || item.title.en;
     image.width = item.width;
     image.height = item.height;
-    // Dynamic width/height attributes alone do not reserve a box reliably for
-    // lazy images after a restored scroll position. Keep the final ratio fixed.
     image.style.aspectRatio = `${item.width} / ${item.height}`;
     image.style.objectPosition = item.objectPosition || 'center';
-    // Correct stale metadata as soon as the actual media is available.
     image.onload = () => {
       if (image.naturalWidth && image.naturalHeight && activeMotion?.image !== image)
         image.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
@@ -60,7 +57,6 @@
     const aspect = Math.max(.55, Math.min(2.5, item.width / item.height));
     el.style.flexGrow = String(aspect);
     if (!item.motionPreview || item.motionEnabled === false) return;
-    // Only a real mouse hover starts motion. Touch and pen remain on the still.
     el.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse') return;
       stopMotion();
@@ -74,9 +70,6 @@
         video.setAttribute('aria-hidden','true'); video.style.opacity = '0';
         const parent = image.closest('a, .gallery-media') || image.parentElement;
         parent.classList.add('gallery-media');
-        // Keep the motion layer inside the exact still-image box. Without a
-        // positioned, clipped parent, the video's intrinsic dimensions can
-        // briefly change the visual size when hover/click starts.
         parent.style.position = 'relative';
         parent.style.display = 'block';
         parent.style.overflow = 'hidden';
@@ -86,7 +79,6 @@
           objectFit: 'cover', pointerEvents: 'none', display: 'block'
         });
         video.addEventListener('loadedmetadata', () => {
-          const stillRatio = image.naturalWidth / image.naturalHeight || item.width / item.height;
           const movingRatio = video.videoWidth / video.videoHeight;
           if (!movingRatio) {
             if (activeMotion === entry) stopMotion(); return;
@@ -102,15 +94,8 @@
       }
       entry.preload = new Image();
       entry.preload.onload = () => {
-        const stillRatio = image.naturalWidth / image.naturalHeight || item.width / item.height;
-        const motionRatio = entry.preload.naturalWidth / entry.preload.naturalHeight;
-        if (!motionRatio || Math.abs(motionRatio / stillRatio - 1) > .025) {
-          if (activeMotion === entry) stopMotion();
-          return;
-        }
-        if (activeMotion === entry && el.isConnected && el.matches(':hover')) {
+        if (activeMotion === entry && el.isConnected && el.matches(':hover'))
           image.src = path(item.motionPreview);
-        }
       };
       entry.preload.onerror = () => { if (activeMotion === entry) stopMotion(); };
       entry.preload.src = path(item.motionPreview);
