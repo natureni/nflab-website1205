@@ -1,0 +1,17 @@
+.seasonal-intro{position:fixed;inset:0;z-index:10000;background:#f8f7f3;color:#171717;display:grid;place-items:center;opacity:1;transition:opacity .27s ease;pointer-events:auto}
+.seasonal-intro.seasonal-out{opacity:0;pointer-events:none}
+.seasonal-content{text-align:center;width:min(320px,75vw)}
+.seasonal-tree{width:min(230px,55vw);height:auto;display:block;margin:0 auto 4px;overflow:visible}
+.seasonal-line{stroke:#262626;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:520;stroke-dashoffset:520;animation:seasonal-draw 1.35s ease-out forwards}
+.seasonal-line.l2{animation-delay:.15s}.seasonal-line.l3{animation-delay:.3s}.seasonal-line.l4{animation-delay:.45s}
+.seasonal-light{fill:#b99960;opacity:0;animation:seasonal-glow .45s ease-out 1.1s forwards}
+.seasonal-light.b{animation-delay:1.2s}.seasonal-light.c{animation-delay:1.3s}.seasonal-light.d{animation-delay:1.4s}
+.seasonal-message{font:400 20px/1.35 SpaceLocal,'PingFang SC',sans-serif;letter-spacing:-.02em;margin:0 0 8px;opacity:0;animation:seasonal-glow .4s ease-out 1.3s forwards}
+.seasonal-wordmark{font:600 23px/1 SpaceLocal,sans-serif;letter-spacing:-.055em;opacity:0;animation:seasonal-glow .4s ease-out 1.5s forwards}
+.seasonal-skip{position:absolute;top:clamp(20px,4vw,42px);right:clamp(20px,4vw,42px);border:0;background:transparent;color:#333;font:400 13px/1.5 SpaceLocal,sans-serif;cursor:pointer;padding:10px}
+.seasonal-skip:focus-visible{outline:2px solid #111;outline-offset:3px}
+@keyframes seasonal-draw{to{stroke-dashoffset:0}}
+@keyframes seasonal-glow{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.seasonal-intro{display:none}}
+
+.seasonal-year{display:block;margin:0 auto 24px;font:400 clamp(72px,17vw,160px)/1 SpaceLocal,sans-serif;letter-spacing:-.09em;opacity:0;animation:seasonal-glow 1s ease-out .2s forwards}

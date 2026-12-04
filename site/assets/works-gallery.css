@@ -1,0 +1,19 @@
+/* Protected V4 Works gallery. Media paths and project content live in works-data.js. */
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#work{padding-top:32px}
+#work .work-tools{margin-top:0}
+#work-grid,#work .album:not(#work-grid){width:100%;max-width:1280px;margin-inline:auto}
+#work-grid .spread,#work .album .picture-row{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px}
+#work-grid .spread>article,#work .album .picture-row>figure{position:relative;flex-basis:0;min-width:0;max-width:none;margin:0;padding:0;overflow:hidden}
+#work-grid .spread:has(>:only-child),#work .album .picture-row:has(>:only-child){width:min(100%,620px)}
+#work-grid article>a,#work-grid article>picture,#work .album figure>a,#work .album figure>picture{display:block;position:relative;overflow:hidden}
+#work-grid article img,#work .album figure img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;transform:none!important;transition:none}
+#work-grid article figcaption,#work .album figure figcaption{position:absolute;inset:auto 0 0;z-index:2;box-sizing:border-box;margin:0!important;padding:34px 15px 14px!important;color:#fff!important;background:linear-gradient(transparent,rgba(0,0,0,.35));font-family:SpaceLocal,'PingFang SC','Microsoft YaHei',sans-serif!important;font-size:13px!important;line-height:1.4!important;font-weight:500;letter-spacing:0;opacity:0;transform:translateY(4px);transition:opacity .25s ease,transform .25s ease;pointer-events:none}
+#work-grid article figcaption a,#work .album figure figcaption a{color:inherit!important;text-decoration:none!important}
+#work-grid article:hover figcaption,#work-grid article:focus-within figcaption,#work .album figure:hover figcaption,#work .album figure:focus-within figcaption{opacity:1;transform:translateY(0)}
+@media(max-width:700px){#work-grid .spread,#work .album .picture-row{display:block;margin-bottom:0}#work-grid .spread>article,#work .album .picture-row>figure{width:100%;margin-bottom:8px}#work-grid .spread:has(>:only-child),#work .album .picture-row:has(>:only-child){width:100%}}
+@media(hover:none){#work-grid article figcaption,#work .album figure figcaption{opacity:0;transform:none}}
+@media(prefers-reduced-motion:reduce){#work-grid article figcaption,#work .album figure figcaption{transition:none;transform:none}}
+
+#work .gallery-media{display:block;position:relative;overflow:hidden}
+#work .gallery-media>.gallery-motion{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;max-width:100%;object-fit:contain;pointer-events:none}

@@ -1,0 +1,39 @@
+(() => {
+  const all = window.NFLAB_PROJECT_MOTION || {};
+  const parts = location.pathname.split('/').filter(Boolean);
+  const project = parts.includes('case-studies') ? `${parts.at(-2)}-avenue` : parts.at(-2);
+  const files = all[project];
+  if (!files || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+  const prefix = location.pathname.includes('/zh/work/') || location.pathname.includes('/zh/case-studies/') ? '../../../' : '../../';
+  let active = null;
+  function stop() {
+    if (!active) return;
+    const {video} = active; active = null;
+    video.pause(); video.removeAttribute('src'); video.load(); video.remove();
+  }
+  document.querySelectorAll('main figure img').forEach(img => {
+    const name = img.getAttribute('src')?.split('/').pop();
+    if (!files[name]) return;
+    const figure = img.closest('figure');
+    figure.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      stop();
+      const video = document.createElement('video');
+      const entry = {figure,video};active = entry;
+      video.muted = true;video.loop = true;video.playsInline = true;video.preload = 'none';
+      video.setAttribute('aria-hidden','true');
+      Object.assign(video.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'fill',opacity:'0',pointerEvents:'none',display:'block'});
+      figure.style.position = 'relative'; figure.style.overflow = 'hidden'; figure.append(video);
+      video.addEventListener('loadedmetadata', () => {
+        const a=img.naturalWidth/img.naturalHeight,b=video.videoWidth/video.videoHeight;
+        if (!a || !b || Math.abs(a/b-1)>.025) {if(active===entry)stop();return;}
+        if (active===entry && figure.matches(':hover')) video.play().catch(() => {if(active===entry)stop()});
+      });
+      video.addEventListener('playing',()=>{if(active===entry && figure.matches(':hover'))video.style.opacity='1'});
+      video.addEventListener('error',()=>{if(active===entry)stop()});
+      video.src=prefix+files[name];video.load();
+    });
+    figure.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse' && active?.figure===figure)stop()});
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+})();
