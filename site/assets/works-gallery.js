@@ -1,4 +1,63 @@
 (() => {
+  // Discourage casual saving while preserving the gallery's hover/touch motion.
+  // This is not DRM: once media is delivered to a browser it can still be captured.
+  function installMediaProtection() {
+    if (window.NFLABMediaProtection) return;
+    window.NFLABMediaProtection = true;
+    const isMedia = target => target instanceof Element && !!target.closest('img,video');
+    document.addEventListener('contextmenu', event => { if (isMedia(event.target)) event.preventDefault(); }, true);
+    document.addEventListener('dragstart', event => { if (isMedia(event.target)) event.preventDefault(); }, true);
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === 's' || event.key.toLowerCase() === 'u')) event.preventDefault();
+    }, true);
+    const protect = video => {
+      video.removeAttribute('controls');
+      video.setAttribute('controlsList', 'nodownload noplaybackrate');
+      video.setAttribute('disablePictureInPicture', '');
+      video.setAttribute('disableremoteplayback', '');
+      video.addEventListener('contextmenu', event => event.preventDefault(), true);
+    };
+    document.querySelectorAll('img,video').forEach(media => {
+      media.setAttribute('draggable', 'false');
+      if (media instanceof HTMLVideoElement) protect(media);
+    });
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (!(node instanceof Element)) return;
+      if (node.matches('img,video')) { node.setAttribute('draggable', 'false'); if (node instanceof HTMLVideoElement) protect(node); }
+      node.querySelectorAll?.('img,video').forEach(media => { media.setAttribute('draggable', 'false'); if (media instanceof HTMLVideoElement) protect(media); });
+    }))).observe(document.documentElement, {childList: true, subtree: true});
+  }
+  installMediaProtection();
+  function installImageLightbox() {
+    if (window.NFLABImageLightbox) return;
+    window.NFLABImageLightbox = true;
+    const overlay = document.createElement('div');
+    overlay.className = 'nflab-lightbox';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML = '<button type="button" class="nflab-lightbox-close" aria-label="Close image">×</button><img alt="">';
+    document.body.append(overlay);
+    const preview = overlay.querySelector('img');
+    const close = () => { overlay.classList.remove('open'); preview.removeAttribute('src'); document.body.style.overflow = ''; };
+    overlay.addEventListener('click', event => { if (event.target === overlay || event.target === overlay.querySelector('.nflab-lightbox-close')) close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && overlay.classList.contains('open')) close(); });
+    const open = image => { preview.src = image.dataset.nflabStillSrc || image.currentSrc || image.src; preview.alt = image.alt || ''; overlay.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    document.querySelectorAll('#work img, #case-studies img').forEach(image => {
+      image.addEventListener('dblclick', event => { event.preventDefault(); event.stopPropagation(); open(image); });
+      const link = image.closest('a');
+      if (!link || !link.href || link.dataset.nflabClickDelay) return;
+      link.dataset.nflabClickDelay = 'true';
+      let timer = null;
+      image.addEventListener('click', event => {
+        event.preventDefault();
+        if (!link.href) return;
+        if (timer) clearTimeout(timer);
+        if (event.detail === 1) timer = setTimeout(() => { window.location.href = link.href; }, 280);
+      });
+      image.addEventListener('dblclick', () => { if (timer) { clearTimeout(timer); timer = null; } });
+    });
+  }
+  installImageLightbox();
   const data = window.NFLAB_WORKS;
   const work = document.getElementById('work');
   const featured = document.getElementById('work-grid');
@@ -12,13 +71,15 @@
   const featuredNodes = [...featured.querySelectorAll('article')];
   const archiveNodes = [...archive.querySelectorAll('figure')];
   const entries = data.filter(item => item.layoutKey === 'selected' || item.layoutKey === 'archive');
+  const navigableProjects = new Set(['hamilton-island', 'roseville-avenue']);
+  const canNavigate = item => navigableProjects.has(item.projectId);
   const nodes = {selected: [], archive: []};
   let selectedIndex = 0, archiveIndex = 0;
   let activeMotion = null;
 
   function createItem(item) {
     const el = document.createElement(item.layoutKey === 'selected' ? 'article' : 'figure');
-    const media = item.projectLink ? document.createElement('a') : document.createElement('div');
+    const media = item.projectLink && canNavigate(item) ? document.createElement('a') : document.createElement('div');
     if (item.projectLink) media.href = path(item.projectLink);
     const picture = document.createElement('picture');
     picture.append(document.createElement('img')); media.append(picture); el.append(media);
@@ -31,6 +92,7 @@
     const image = el.querySelector('img');
     if (!image) return;
     const source = item.cover;
+    image.dataset.nflabStillSrc = path(source);
     image.src = path(source);
     image.alt = item.title[lang] || item.title.en;
     image.width = item.width;
@@ -50,12 +112,20 @@
       if (item.fallbackImage && item.fallbackImage !== source) image.src = path(item.fallbackImage);
     };
     const anchor = el.querySelector('a');
-    if (anchor && item.projectLink) anchor.href = path(item.projectLink);
+    if (anchor && item.projectLink && canNavigate(item)) anchor.href = path(item.projectLink);
+    if (anchor && !canNavigate(item)) {
+      anchor.removeAttribute('href');
+      anchor.setAttribute('aria-disabled', 'true');
+    }
     const caption = el.querySelector('figcaption');
     if (caption) {
-      const label = caption.querySelector('a') || caption;
+      let label = caption.querySelector('a') || caption;
+      if (label.tagName === 'A' && !canNavigate(item)) {
+        label.removeAttribute('href');
+        label.setAttribute('aria-disabled', 'true');
+      }
       label.textContent = item.title[lang] || item.title.en;
-      if (label !== caption && item.projectLink) label.href = path(item.projectLink);
+      if (label !== caption && item.projectLink && canNavigate(item)) label.href = path(item.projectLink);
     }
     const aspect = Math.max(.55, Math.min(2.5, item.width / item.height));
     el.style.flexGrow = String(aspect);

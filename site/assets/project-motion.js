@@ -1,4 +1,50 @@
 (() => {
+  // Discourage casual saving while preserving the gallery's hover/touch motion.
+  // This is not DRM: once media is delivered to a browser it can still be captured.
+  function installMediaProtection() {
+    if (window.NFLABMediaProtection) return;
+    window.NFLABMediaProtection = true;
+    const isMedia = target => target instanceof Element && !!target.closest('img,video');
+    document.addEventListener('contextmenu', event => { if (isMedia(event.target)) event.preventDefault(); }, true);
+    document.addEventListener('dragstart', event => { if (isMedia(event.target)) event.preventDefault(); }, true);
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && (event.key.toLowerCase() === 's' || event.key.toLowerCase() === 'u')) event.preventDefault();
+    }, true);
+    const protect = video => {
+      video.removeAttribute('controls');
+      video.setAttribute('controlsList', 'nodownload noplaybackrate');
+      video.setAttribute('disablePictureInPicture', '');
+      video.setAttribute('disableremoteplayback', '');
+      video.addEventListener('contextmenu', event => event.preventDefault(), true);
+    };
+    document.querySelectorAll('img,video').forEach(media => {
+      media.setAttribute('draggable', 'false');
+      if (media instanceof HTMLVideoElement) protect(media);
+    });
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (!(node instanceof Element)) return;
+      if (node.matches('img,video')) { node.setAttribute('draggable', 'false'); if (node instanceof HTMLVideoElement) protect(node); }
+      node.querySelectorAll?.('img,video').forEach(media => { media.setAttribute('draggable', 'false'); if (media instanceof HTMLVideoElement) protect(media); });
+    }))).observe(document.documentElement, {childList: true, subtree: true});
+  }
+  installMediaProtection();
+  function installImageLightbox() {
+    if (window.NFLABImageLightbox) return;
+    window.NFLABImageLightbox = true;
+    const overlay = document.createElement('div');
+    overlay.className = 'nflab-lightbox';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML = '<button type="button" class="nflab-lightbox-close" aria-label="Close image">×</button><img alt="">';
+    document.body.append(overlay);
+    const preview = overlay.querySelector('img');
+    const close = () => { overlay.classList.remove('open'); preview.removeAttribute('src'); document.body.style.overflow = ''; };
+    overlay.addEventListener('click', event => { if (event.target === overlay || event.target === overlay.querySelector('.nflab-lightbox-close')) close(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && overlay.classList.contains('open')) close(); });
+    const open = image => { preview.src = image.dataset.nflabStillSrc || image.currentSrc || image.src; preview.alt = image.alt || ''; overlay.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    document.querySelectorAll('main figure img').forEach(image => { image.dataset.nflabStillSrc = image.currentSrc || image.src; image.addEventListener('dblclick', event => { event.preventDefault(); event.stopPropagation(); open(image); }); });
+  }
+  installImageLightbox();
   const all = window.NFLAB_PROJECT_MOTION || {};
   const parts = location.pathname.split('/').filter(Boolean);
   const sectionIndex = parts.findIndex((part) => part === 'work' || part === 'case-studies');
