@@ -71,8 +71,11 @@
   const featuredNodes = [...featured.querySelectorAll('article')];
   const archiveNodes = [...archive.querySelectorAll('figure')];
   const entries = data.filter(item => item.layoutKey === 'selected' || item.layoutKey === 'archive');
-  const navigableProjects = new Set(['hamilton-island', 'roseville-avenue']);
-  const canNavigate = item => navigableProjects.has(item.projectId);
+  // Ordinary Work items are visual/motion-only. The two formal case studies
+  // remain reachable from the dedicated Case Studies section in the homepage.
+  // Keep projectLink in the data for archival/reference purposes, but never
+  // expose it as a normal Work-card navigation target.
+  const canNavigate = () => false;
   const nodes = {selected: [], archive: []};
   let selectedIndex = 0, archiveIndex = 0;
   let activeMotion = null;
@@ -268,6 +271,24 @@
   }
   const requested = new URLSearchParams(location.search).get('filter');
   filter(buttons.some(button => button.dataset.filter === requested) ? requested : 'all');
+  const returnStateKey = 'nflabWorkReturnState';
+  const savedReturn = (() => {
+    try { return JSON.parse(sessionStorage.getItem(returnStateKey) || 'null'); } catch { return null; }
+  })();
+  if (savedReturn?.fromCaseStudy) {
+    sessionStorage.removeItem(returnStateKey);
+    if (buttons.some(button => button.dataset.filter === savedReturn.filter)) filter(savedReturn.filter);
+    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, Number(savedReturn.scrollY) || 0)));
+  }
+  document.querySelectorAll('#case-studies a[href]').forEach(link => link.addEventListener('click', () => {
+    try {
+      sessionStorage.setItem(returnStateKey, JSON.stringify({
+        fromCaseStudy: true,
+        filter: buttons.find(button => button.getAttribute('aria-pressed') === 'true')?.dataset.filter || 'all',
+        scrollY: window.scrollY
+      }));
+    } catch {}
+  }));
   buttons.forEach(button => button.addEventListener('click', () => {
     filter(button.dataset.filter);
     const url = new URL(location.href); url.searchParams.set('filter', button.dataset.filter);
