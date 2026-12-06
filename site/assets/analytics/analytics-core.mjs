@@ -1,6 +1,7 @@
 const testHosts = new Set([
   'nflab-website.pages.dev',
   '47ceaf71.nflab-website.pages.dev',
+  'e0af58c5.nflab-website.pages.dev',
 ]);
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
