@@ -9,6 +9,8 @@ export const thresholds = Object.freeze({
   exposureMs: 1000,
   motionIntentMs: 180,
   playbackProgressMs: 120,
+  engagementMs: 1000,
+  maxErrorsPerType: 3,
 });
 
 export function resolveEnvironment(url, { localDebug = false } = {}) {
@@ -119,6 +121,12 @@ const motionParameters = {
   interaction_type: value => interactions.has(value),
 };
 const errorTypes = new Set(['network', 'decode', 'unsupported', 'blocked', 'play_rejected']);
+const entryPoints = new Set(['navigation', 'contact', 'services', 'other']);
+const languages = new Set(['zh', 'en']);
+const pageTypes = new Set(['home', 'case_study', 'other', 'not_found']);
+const validExperience = value => value === 'experience_001';
+const validScene = value => /^scene_00[1-6]$/.test(value);
+const validDuration = value => Number.isInteger(value) && value > 0 && value <= 3600000;
 const rules = Object.freeze({
   work_impression: { project_id: validProjectId, category: validCategory },
   work_click: { project_id: validProjectId, category: validCategory, interaction_type: value => interactions.has(value) },
@@ -129,21 +137,45 @@ const rules = Object.freeze({
   video_play_cancelled: motionParameters,
   video_play_failed: { ...motionParameters, error_type: value => errorTypes.has(value) },
   video_load_error: { ...motionParameters, error_type: value => errorTypes.has(value) },
-  video_engagement: { ...motionParameters, duration_ms: value => Number.isInteger(value) && value > 0 && value <= 3600000 },
+  video_engagement: { ...motionParameters, duration_ms: validDuration },
+  case_study_view: { project_id: validProjectId },
+  case_study_engagement: { project_id: validProjectId, duration_ms: validDuration },
+  digital_experience_open: { experience_id: validExperience },
+  digital_hotspot_click: { experience_id: validExperience, scene_id: validScene },
+  digital_scene_change: { experience_id: validExperience, scene_id: validScene, entry_point: value => value === 'map' || value === 'list' },
+  film_play: { experience_id: validExperience },
+  image_lightbox_open: { project_id: validProjectId },
+  contact_click: { entry_point: value => entryPoints.has(value) },
+  email_click: { entry_point: value => entryPoints.has(value) },
+  language_switch: { target_language: value => languages.has(value) },
+  image_load_error: {},
+  resource_load_error: { resource_type: value => ['script', 'stylesheet', 'media'].includes(value) },
+  javascript_error: { error_type: value => value === 'runtime' || value === 'promise_rejection' },
+  page_not_found: {},
 });
 
 // The preview only emits to an explicitly supplied test receiver.
-export function createPreviewTracker({ url, localDebug, consent, record, language } = {}) {
+export function createPreviewTracker({ url, localDebug, consent, record, language, pageType = 'other' } = {}) {
   const environment = resolveEnvironment(url, { localDebug });
   const pageLanguage = language === 'zh' ? 'zh' : 'en';
+  const page = pageTypes.has(pageType) ? pageType : 'other';
+  function canTrack() {
+    try {
+      return environment === 'test' && typeof consent === 'function' &&
+        typeof record === 'function' && consent() === true;
+    } catch {
+      return false;
+    }
+  }
   return Object.freeze({
     environment,
+    canTrack,
     track(name, parameters = {}) {
       const schema = Object.hasOwn(rules, name) && rules[name];
-      if (environment !== 'test' || !schema || typeof consent !== 'function' || typeof record !== 'function') return false;
+      if (!schema || !canTrack()) return false;
       try {
-        if (consent() !== true || !parameters || typeof parameters !== 'object') return false;
-        const event = { name, environment, page_language: pageLanguage };
+        if (!parameters || typeof parameters !== 'object') return false;
+        const event = { name, environment, page_language: pageLanguage, page_type: page };
         for (const [key, validate] of Object.entries(schema)) {
           if (!validate(parameters[key])) return false;
           event[key] = parameters[key];
