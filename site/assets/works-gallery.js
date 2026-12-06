@@ -43,7 +43,14 @@
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && overlay.classList.contains('open')) close(); });
     const open = image => { preview.src = image.dataset.nflabStillSrc || image.currentSrc || image.src; preview.alt = image.alt || ''; overlay.classList.add('open'); document.body.style.overflow = 'hidden'; };
     document.querySelectorAll('#work img, #case-studies img').forEach(image => {
-      image.addEventListener('dblclick', event => { event.preventDefault(); event.stopPropagation(); open(image); });
+      let pointerType;
+      image.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
+      image.addEventListener('dblclick', event => {
+        if (image.closest('#work') && pointerType && pointerType !== 'mouse') return;
+        event.preventDefault();
+        event.stopPropagation();
+        open(image);
+      });
       const link = image.closest('a');
       if (!link || !link.href || link.dataset.nflabClickDelay) return;
       link.dataset.nflabClickDelay = 'true';
@@ -198,7 +205,7 @@
     el.addEventListener('pointerup', event => {
       if (event.pointerType === 'mouse') return;
       if (activeMotion?.el === el) {
-        if (!item.projectLink) stopMotion();
+        stopMotion();
         return;
       }
       event.preventDefault();
