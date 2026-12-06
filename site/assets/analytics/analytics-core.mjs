@@ -4,7 +4,12 @@ const testHosts = new Set([
 ]);
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-export const thresholds = Object.freeze({ exposureRatio: 0.5, exposureMs: 1000 });
+export const thresholds = Object.freeze({
+  exposureRatio: 0.5,
+  exposureMs: 1000,
+  motionIntentMs: 180,
+  playbackProgressMs: 120,
+});
 
 export function resolveEnvironment(url, { localDebug = false } = {}) {
   if (!url || typeof url.hostname !== 'string') return 'disabled';
@@ -108,10 +113,23 @@ const interactions = new Set(['mouse', 'touch', 'pen', 'keyboard']);
 const filters = new Set(['all', 'architecture', 'interiors']);
 const validProjectId = value => typeof value === 'string' && /^work_[0-9]{3}$/.test(value);
 const validCategory = value => categories.has(value);
+const motionParameters = {
+  project_id: validProjectId,
+  category: validCategory,
+  interaction_type: value => interactions.has(value),
+};
+const errorTypes = new Set(['network', 'decode', 'unsupported', 'blocked', 'play_rejected']);
 const rules = Object.freeze({
   work_impression: { project_id: validProjectId, category: validCategory },
   work_click: { project_id: validProjectId, category: validCategory, interaction_type: value => interactions.has(value) },
   work_filter: { filter: value => filters.has(value) },
+  animated_image_display: motionParameters,
+  video_play_attempt: motionParameters,
+  video_play_success: motionParameters,
+  video_play_cancelled: motionParameters,
+  video_play_failed: { ...motionParameters, error_type: value => errorTypes.has(value) },
+  video_load_error: { ...motionParameters, error_type: value => errorTypes.has(value) },
+  video_engagement: { ...motionParameters, duration_ms: value => Number.isInteger(value) && value > 0 && value <= 3600000 },
 });
 
 // The preview only emits to an explicitly supplied test receiver.
@@ -139,7 +157,7 @@ export function createPreviewTracker({ url, localDebug, consent, record, languag
   });
 }
 
-function workParameters(card) {
+export function workParameters(card) {
   const id = card.dataset.projectId;
   if (!Object.hasOwn(workIds, id)) return null;
   return { project_id: workIds[id], category: card.dataset.category };

@@ -87,6 +87,10 @@
   let selectedIndex = 0, archiveIndex = 0;
   let activeMotion = null;
 
+  function reportMotion(stage, entry, detail) {
+    try { window.NFLABWorkMotionObserver?.(stage, entry, detail); } catch {}
+  }
+
   function createItem(item) {
     const el = document.createElement(item.layoutKey === 'selected' ? 'article' : 'figure');
     const media = item.projectLink && canNavigate(item) ? document.createElement('a') : document.createElement('div');
@@ -147,6 +151,13 @@
       activeMotion = entry;
       if (/\.mp4(?:\?|$)/i.test(item.motionPreview)) {
         const video = document.createElement('video'); entry.video = video;
+        reportMotion('video', entry, pointerType);
+        const playRejected = error => {
+          if (activeMotion === entry) {
+            reportMotion('play-rejected', entry, error?.name);
+            stopMotion();
+          }
+        };
         video.className = 'gallery-motion'; video.muted = true; video.loop = true;
         video.playsInline = true; video.preload = 'metadata';
         video.defaultPlaybackRate = 1; video.playbackRate = 1;
@@ -171,16 +182,21 @@
             if (activeMotion === entry) stopMotion(); return;
           }
           if (activeMotion === entry && el.isConnected && el.matches(':hover'))
-            video.play().catch(() => { if (activeMotion === entry) stopMotion(); });
+            video.play().catch(playRejected);
           if (activeMotion === entry && pointerType !== 'mouse')
-            video.play().catch(() => { if (activeMotion === entry) stopMotion(); });
+            video.play().catch(playRejected);
         });
         video.addEventListener('playing', () => {
           if (activeMotion === entry && (pointerType !== 'mouse' || el.matches(':hover'))) video.style.opacity = '1';
         });
-        video.addEventListener('error', () => { if (activeMotion === entry) stopMotion(); });
+        video.addEventListener('error', () => {
+          if (activeMotion === entry) {
+            reportMotion('media-error', entry, video.error?.code);
+            stopMotion();
+          }
+        });
         parent.append(video); video.src = path(item.motionPreview); video.load();
-        if (pointerType !== 'mouse') video.play().catch(() => { if (activeMotion === entry) stopMotion(); });
+        if (pointerType !== 'mouse') video.play().catch(playRejected);
         return;
       }
       entry.preload = new Image();
@@ -192,6 +208,7 @@
           return;
         }
         if (activeMotion === entry && el.isConnected && (pointerType !== 'mouse' || el.matches(':hover'))) {
+          reportMotion('webp', entry, { pointerType, source: path(item.motionPreview) });
           image.src = path(item.motionPreview);
         }
       };
@@ -225,6 +242,7 @@
   }
   function stopMotion() {
     if (!activeMotion) return;
+    reportMotion('stop', activeMotion);
     const {image, still, preload, video} = activeMotion;
     activeMotion = null;
     if (preload) { preload.onload = null; preload.onerror = null; }
