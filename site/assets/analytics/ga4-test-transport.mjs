@@ -61,18 +61,9 @@ export function createGa4TestSession(view, { measurementId, testStreamVerified, 
 
   function activate() {
     if (!allowed() || state !== 'ready') return;
-    view[disableKey] = false;
     fields = { ...pageDimensions(view), ...campaignFields(attribution.active()) };
-    if (!configured) {
-      gtag('consent', 'default', denied);
-      gtag('consent', 'update', { analytics_storage: 'granted' });
-      gtag('js', new Date());
-      gtag('config', measurementId, {
-        ...fields, send_page_view: false, allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-      });
-      configured = true;
-    }
+    view[disableKey] = false;
+    gtag('consent', 'update', { analytics_storage: 'granted' });
     if (!viewed) {
       viewed = true;
       record({ name: 'page_view' });
@@ -89,6 +80,13 @@ export function createGa4TestSession(view, { measurementId, testStreamVerified, 
     view.dataLayer ??= [];
     gtag = function () { view.dataLayer.push(arguments); };
     view.gtag = gtag;
+    fields = { ...pageDimensions(view), ...campaignFields(attribution.active()) };
+    const privacy = { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false };
+    gtag('consent', 'default', denied);
+    gtag('set', { ...fields, ...privacy });
+    gtag('js', new Date());
+    gtag('config', measurementId, { ...fields, ...privacy });
+    configured = true;
     const script = document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'no-referrer';
