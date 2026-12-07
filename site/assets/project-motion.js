@@ -71,25 +71,21 @@
       stop();
       const video = document.createElement('video');
       const entry = {figure,video,pointerType}; active = entry;
-      video.muted = true;video.loop = true;video.autoplay = true;video.playsInline = true;video.preload = 'metadata';
-      video.setAttribute('muted',''); video.setAttribute('autoplay','');
-      video.setAttribute('playsinline',''); video.setAttribute('webkit-playsinline','');
+      video.muted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
       video.defaultPlaybackRate = 1; video.playbackRate = 1;
       video.setAttribute('aria-hidden','true');
       Object.assign(video.style,{position:'absolute',inset:'0',width:'100%',height:'100%',objectFit:'cover',opacity:'0',pointerEvents:'none',display:'block'});
       figure.style.position = 'relative'; figure.style.overflow = 'hidden'; figure.append(video);
-      const tryPlay = () => { if (active === entry) video.play().catch(() => {if(active===entry)stop()}); };
       video.addEventListener('loadedmetadata', () => {
         const a=img.naturalWidth/img.naturalHeight,b=video.videoWidth/video.videoHeight;
         if (!a || !b) {if(active===entry)stop();return;}
-        if (active===entry && figure.matches(':hover')) tryPlay();
-        if (active===entry && pointerType !== 'mouse') tryPlay();
+        if (active===entry && figure.matches(':hover')) video.play().catch(() => {if(active===entry)stop()});
+        if (active===entry && pointerType !== 'mouse') video.play().catch(() => {if(active===entry)stop()});
       });
-      video.addEventListener('canplay', tryPlay, {once:true});
       video.addEventListener('playing',()=>{if(active===entry && (pointerType !== 'mouse' || figure.matches(':hover')))video.style.opacity='1'});
       video.addEventListener('error',()=>{if(active===entry)stop()});
       video.src=prefix+files[name];video.load();
-      if (pointerType !== 'mouse') tryPlay();
+      if (pointerType !== 'mouse') video.play().catch(() => {if(active===entry)stop()});
     }
     figure.addEventListener('pointerenter', event => {
       if (event.pointerType !== 'mouse' || !canHover) return;
@@ -101,11 +97,6 @@
       event.preventDefault();
       startMotion(event.pointerType);
     });
-    figure.addEventListener('touchend', event => {
-      if (active?.figure === figure) return;
-      event.preventDefault();
-      startMotion('touch');
-    }, {passive:false});
     figure.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse' && active?.figure===figure)stop()});
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});

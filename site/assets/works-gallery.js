@@ -160,14 +160,7 @@
           }
         };
         video.className = 'gallery-motion'; video.muted = true; video.loop = true;
-        video.autoplay = true; video.playsInline = true; video.preload = 'metadata';
-        // iOS Safari is stricter with dynamically-created video elements.
-        // Keep both the DOM attributes and JS properties in sync so muted
-        // inline playback remains eligible after a touch gesture.
-        video.setAttribute('muted', '');
-        video.setAttribute('autoplay', '');
-        video.setAttribute('playsinline', '');
-        video.setAttribute('webkit-playsinline', '');
+        video.playsInline = true; video.preload = 'metadata';
         video.defaultPlaybackRate = 1; video.playbackRate = 1;
         video.setAttribute('aria-hidden','true'); video.style.opacity = '0';
         const parent = image.closest('a, .gallery-media') || image.parentElement;
@@ -183,9 +176,6 @@
           position: 'absolute', inset: '0', width: '100%', height: '100%',
           objectFit: 'cover', pointerEvents: 'none', display: 'block'
         });
-        const tryPlay = () => {
-          if (activeMotion === entry) video.play().catch(playRejected);
-        };
         video.addEventListener('loadedmetadata', () => {
           const stillRatio = image.naturalWidth / image.naturalHeight || item.width / item.height;
           const movingRatio = video.videoWidth / video.videoHeight;
@@ -193,11 +183,10 @@
             if (activeMotion === entry) stopMotion(); return;
           }
           if (activeMotion === entry && el.isConnected && el.matches(':hover'))
-            tryPlay();
+            video.play().catch(playRejected);
           if (activeMotion === entry && pointerType !== 'mouse')
-            tryPlay();
+            video.play().catch(playRejected);
         });
-        video.addEventListener('canplay', tryPlay, {once: true});
         video.addEventListener('playing', () => {
           if (activeMotion === entry && (pointerType !== 'mouse' || el.matches(':hover'))) video.style.opacity = '1';
         });
@@ -208,7 +197,7 @@
           }
         });
         parent.append(video); video.src = path(item.motionPreview); video.load();
-        if (pointerType !== 'mouse') tryPlay();
+        if (pointerType !== 'mouse') video.play().catch(playRejected);
         return;
       }
       entry.preload = new Image();
@@ -241,14 +230,6 @@
       touchTapConsumed = true;
       startMotion(event.pointerType);
     });
-    // Older iOS WebKit builds may expose touch events without a reliable
-    // pointerup for dynamically layered gallery content.
-    el.addEventListener('touchend', event => {
-      if (activeMotion?.el === el) return;
-      event.preventDefault();
-      touchTapConsumed = true;
-      startMotion('touch');
-    }, {passive: false});
     el.addEventListener('click', event => {
       if (touchTapConsumed) {
         event.preventDefault();
