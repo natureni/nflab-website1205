@@ -145,7 +145,7 @@
     const aspect = Math.max(.55, Math.min(2.5, item.width / item.height));
     el.style.flexGrow = String(aspect);
     if (!item.motionPreview || item.motionEnabled === false) return;
-    let lastPointerType;
+    let touchTapConsumed = false;
     function startMotion(pointerType) {
       stopMotion();
       const entry = {el, image, still: path(source)};
@@ -160,11 +160,12 @@
           }
         };
         video.className = 'gallery-motion'; video.muted = true; video.loop = true;
-        video.playsInline = true; video.preload = 'metadata';
+        video.autoplay = true; video.playsInline = true; video.preload = 'metadata';
         // iOS Safari is stricter with dynamically-created video elements.
         // Keep both the DOM attributes and JS properties in sync so muted
         // inline playback remains eligible after a touch gesture.
         video.setAttribute('muted', '');
+        video.setAttribute('autoplay', '');
         video.setAttribute('playsinline', '');
         video.setAttribute('webkit-playsinline', '');
         video.defaultPlaybackRate = 1; video.playbackRate = 1;
@@ -191,9 +192,12 @@
           if (!movingRatio) {
             if (activeMotion === entry) stopMotion(); return;
           }
-          if (pointerType === 'mouse' && el.isConnected && el.matches(':hover'))
+          if (activeMotion === entry && el.isConnected && el.matches(':hover'))
+            tryPlay();
+          if (activeMotion === entry && pointerType !== 'mouse')
             tryPlay();
         });
+        video.addEventListener('canplay', tryPlay, {once: true});
         video.addEventListener('playing', () => {
           if (activeMotion === entry && (pointerType !== 'mouse' || el.matches(':hover'))) video.style.opacity = '1';
         });
@@ -227,15 +231,29 @@
       if (event.pointerType !== 'mouse') return;
       startMotion('mouse');
     });
-    el.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; });
-    el.addEventListener('click', event => {
-      const pointerType = event.pointerType || lastPointerType;
-      lastPointerType = undefined;
-      if (event.detail === 0 || !['touch', 'pen'].includes(pointerType)) return;
-      if (!event.target.closest('picture, .gallery-media')) return;
+    el.addEventListener('pointerup', event => {
+      if (event.pointerType === 'mouse') return;
+      if (activeMotion?.el === el) {
+        stopMotion();
+        return;
+      }
       event.preventDefault();
-      if (activeMotion?.el === el) stopMotion();
-      else startMotion(pointerType);
+      touchTapConsumed = true;
+      startMotion(event.pointerType);
+    });
+    // Older iOS WebKit builds may expose touch events without a reliable
+    // pointerup for dynamically layered gallery content.
+    el.addEventListener('touchend', event => {
+      if (activeMotion?.el === el) return;
+      event.preventDefault();
+      touchTapConsumed = true;
+      startMotion('touch');
+    }, {passive: false});
+    el.addEventListener('click', event => {
+      if (touchTapConsumed) {
+        event.preventDefault();
+        touchTapConsumed = false;
+      }
     });
     el.addEventListener('pointerleave', event => {
       if (event.pointerType !== 'mouse') return;
