@@ -22,7 +22,7 @@ export function resolveEnvironment(url, { localDebug = false } = {}) {
   }
   if (url.protocol !== 'https:') return 'disabled';
   if (host === 'nflabviz.com') return 'production';
-  return testHosts.has(host) ? 'test' : 'disabled';
+  return testHosts.has(host) || host.endsWith('.nflab-website.pages.dev') ? 'test' : 'disabled';
 }
 
 // Permanent map for the V4 baseline. Assign unused values to new projects.

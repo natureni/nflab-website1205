@@ -1,4 +1,5 @@
 (() => {
+  import('./analytics/ga4-preview-entry.mjs');
   // Discourage casual saving while preserving the gallery's hover/touch motion.
   // This is not DRM: once media is delivered to a browser it can still be captured.
   function installMediaProtection() {
