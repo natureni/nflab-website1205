@@ -67,12 +67,13 @@
     const name = img.getAttribute('src')?.split('/').pop();
     if (!files[name]) return;
     const figure = img.closest('figure');
+    let lastPointerType;
     function startMotion(pointerType) {
       stop();
       const video = document.createElement('video');
       const entry = {figure,video,pointerType}; active = entry;
-      video.muted = true;video.loop = true;video.autoplay = true;video.playsInline = true;video.preload = 'metadata';
-      video.setAttribute('muted',''); video.setAttribute('autoplay','');
+      video.muted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
+      video.setAttribute('muted','');
       video.setAttribute('playsinline',''); video.setAttribute('webkit-playsinline','');
       video.defaultPlaybackRate = 1; video.playbackRate = 1;
       video.setAttribute('aria-hidden','true');
@@ -82,10 +83,8 @@
       video.addEventListener('loadedmetadata', () => {
         const a=img.naturalWidth/img.naturalHeight,b=video.videoWidth/video.videoHeight;
         if (!a || !b) {if(active===entry)stop();return;}
-        if (active===entry && figure.matches(':hover')) tryPlay();
-        if (active===entry && pointerType !== 'mouse') tryPlay();
+        if (pointerType === 'mouse' && figure.matches(':hover')) tryPlay();
       });
-      video.addEventListener('canplay', tryPlay, {once:true});
       video.addEventListener('playing',()=>{if(active===entry && (pointerType !== 'mouse' || figure.matches(':hover')))video.style.opacity='1'});
       video.addEventListener('error',()=>{if(active===entry)stop()});
       video.src=prefix+files[name];video.load();
@@ -95,17 +94,15 @@
       if (event.pointerType !== 'mouse' || !canHover) return;
       startMotion('mouse');
     });
-    figure.addEventListener('pointerup', event => {
-      if (event.pointerType === 'mouse') return;
-      if (active?.figure === figure) { stop(); return; }
+    figure.addEventListener('pointerdown', event => { lastPointerType = event.pointerType; });
+    figure.addEventListener('click', event => {
+      const pointerType = event.pointerType || lastPointerType;
+      lastPointerType = undefined;
+      if (event.detail === 0 || event.target !== img || !['touch', 'pen'].includes(pointerType)) return;
       event.preventDefault();
-      startMotion(event.pointerType);
+      if (active?.figure === figure) stop();
+      else startMotion(pointerType);
     });
-    figure.addEventListener('touchend', event => {
-      if (active?.figure === figure) return;
-      event.preventDefault();
-      startMotion('touch');
-    }, {passive:false});
     figure.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse' && active?.figure===figure)stop()});
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
